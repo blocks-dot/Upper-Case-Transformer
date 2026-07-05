@@ -34,6 +34,7 @@ public class UpperCaseTransformerPlugin extends Plugin
 	private static final String CHAT_TAG_PATTERN = "<[^>]*>";
 	private static final String CMD_DEBUG = "uctdebug";
 	private static final String CMD_DEBUG_ALT = "uppercasedebug";
+	private static final char COMMAND_INDICATOR = '!';
 	/** Hex color for debug chat lines (cyan). */
 	private static final String DEBUG_COLOR = "00bfff";
 	/** Colored prefix for debug lines (cyan); zero-width space so [ isn't stripped. */
@@ -71,6 +72,10 @@ public class UpperCaseTransformerPlugin extends Plugin
 			return;
 		}
 		String message = chatMessage.getMessage();
+		if (isCommandIndicatorMessage(message))
+		{
+			return;
+		}
 		DetectionResult detection = looksLikeUppercaseWasTitleCased(message);
 
 		if (debugChatTypesEnabled)
@@ -196,6 +201,36 @@ public class UpperCaseTransformerPlugin extends Plugin
 	private static String stripChatTags(String s)
 	{
 		return s == null ? "" : s.replaceAll(CHAT_TAG_PATTERN, "").trim();
+	}
+
+	private static boolean isCommandIndicatorMessage(String message)
+	{
+		if (message == null || message.isEmpty())
+		{
+			return false;
+		}
+
+		boolean inTag = false;
+		for (int i = 0; i < message.length(); i++)
+		{
+			char ch = message.charAt(i);
+			if (ch == '<')
+			{
+				inTag = true;
+				continue;
+			}
+			if (ch == '>')
+			{
+				inTag = false;
+				continue;
+			}
+			if (inTag || Character.isWhitespace(ch))
+			{
+				continue;
+			}
+			return ch == COMMAND_INDICATOR;
+		}
+		return false;
 	}
 
 	private boolean shouldHandleType(ChatMessageType type)
